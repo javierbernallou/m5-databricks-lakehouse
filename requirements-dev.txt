@@ -1,0 +1,8 @@
+pyspark==4.0.1
+mlflow>=3,<4
+xgboost>=3,<4
+scikit-learn
+pandas<3
+pyarrow
+pytest
+setuptools
