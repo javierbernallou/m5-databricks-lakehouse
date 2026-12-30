@@ -1,0 +1,3798 @@
+{
+  "datasets": [
+    {
+      "name": "opc_fecha",
+      "displayName": "Opciones: fecha",
+      "queryLines": [
+        "SELECT DISTINCT cast(date AS string) AS fecha FROM gold_daily_status ORDER BY fecha DESC\n"
+      ],
+      "catalog": "workspace",
+      "schema": "m5_forecast"
+    },
+    {
+      "name": "opc_categoria",
+      "displayName": "Opciones: categoría",
+      "queryLines": [
+        "SELECT 'Todas' AS categoria UNION ALL SELECT DISTINCT cat_id FROM gold_daily_status\n"
+      ],
+      "catalog": "workspace",
+      "schema": "m5_forecast"
+    },
+    {
+      "name": "opc_estado",
+      "displayName": "Opciones: estado",
+      "queryLines": [
+        "SELECT * FROM VALUES ('Todos'), ('Rotura'), ('Venta alta'), ('Normal'), ('Sin ventas') AS t(estado)\n"
+      ],
+      "catalog": "workspace",
+      "schema": "m5_forecast"
+    },
+    {
+      "name": "opc_producto",
+      "displayName": "Opciones: producto",
+      "queryLines": [
+        "SELECT DISTINCT item_id AS producto FROM gold_daily_status ORDER BY producto\n"
+      ],
+      "catalog": "workspace",
+      "schema": "m5_forecast"
+    },
+    {
+      "name": "dia_kpi",
+      "displayName": "Día: indicadores",
+      "queryLines": [
+        "SELECT sum(sales) AS ventas, round(sum(predicted_sales)) AS prevision,\n",
+        "       sum(sales) / sum(predicted_sales) - 1 AS desviacion,\n",
+        "       count_if(status = 'Rotura') AS roturas\n",
+        "FROM gold_daily_status\n",
+        "WHERE cast(date AS string) = :fecha AND (:categoria = 'Todas' OR cat_id = :categoria)\n"
+      ],
+      "parameters": [
+        {
+          "displayName": "fecha",
+          "keyword": "fecha",
+          "dataType": "STRING",
+          "defaultSelection": {
+            "values": {
+              "dataType": "STRING",
+              "values": [
+                {
+                  "value": "2016-05-22"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "displayName": "categoria",
+          "keyword": "categoria",
+          "dataType": "STRING",
+          "defaultSelection": {
+            "values": {
+              "dataType": "STRING",
+              "values": [
+                {
+                  "value": "Todas"
+                }
+              ]
+            }
+          }
+        }
+      ],
+      "catalog": "workspace",
+      "schema": "m5_forecast"
+    },
+    {
+      "name": "dia_evolucion",
+      "displayName": "Día: evolución",
+      "queryLines": [
+        "SELECT date AS fecha, serie, sum(valor) AS unidades\n",
+        "FROM (SELECT date, cat_id, stack(2, 'Venta real', cast(sales AS double), 'Previsión', predicted_sales) AS (serie, valor)\n",
+        "      FROM gold_daily_status)\n",
+        "WHERE (:categoria = 'Todas' OR cat_id = :categoria)\n",
+        "GROUP BY date, serie\n"
+      ],
+      "parameters": [
+        {
+          "displayName": "categoria",
+          "keyword": "categoria",
+          "dataType": "STRING",
+          "defaultSelection": {
+            "values": {
+              "dataType": "STRING",
+              "values": [
+                {
+                  "value": "Todas"
+                }
+              ]
+            }
+          }
+        }
+      ],
+      "catalog": "workspace",
+      "schema": "m5_forecast"
+    },
+    {
+      "name": "dia_estados",
+      "displayName": "Día: productos por estado",
+      "queryLines": [
+        "SELECT status AS estado, count(*) AS productos\n",
+        "FROM gold_daily_status\n",
+        "WHERE cast(date AS string) = :fecha AND (:categoria = 'Todas' OR cat_id = :categoria)\n",
+        "GROUP BY status\n"
+      ],
+      "parameters": [
+        {
+          "displayName": "fecha",
+          "keyword": "fecha",
+          "dataType": "STRING",
+          "defaultSelection": {
+            "values": {
+              "dataType": "STRING",
+              "values": [
+                {
+                  "value": "2016-05-22"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "displayName": "categoria",
+          "keyword": "categoria",
+          "dataType": "STRING",
+          "defaultSelection": {
+            "values": {
+              "dataType": "STRING",
+              "values": [
+                {
+                  "value": "Todas"
+                }
+              ]
+            }
+          }
+        }
+      ],
+      "catalog": "workspace",
+      "schema": "m5_forecast"
+    },
+    {
+      "name": "dia_atencion",
+      "displayName": "Día: productos que necesitan atención",
+      "queryLines": [
+        "SELECT item_id AS producto, status AS estado, sales AS venta, round(predicted_sales, 1) AS prevision,\n",
+        "       recommended_stock AS stock, greatest(sales - recommended_stock, 0) AS sin_cubrir\n",
+        "FROM gold_daily_status\n",
+        "WHERE cast(date AS string) = :fecha AND (:categoria = 'Todas' OR cat_id = :categoria)\n",
+        "  AND ((:estado = 'Todos' AND status IN ('Rotura', 'Venta alta')) OR status = :estado)\n",
+        "ORDER BY sin_cubrir DESC, venta - prevision DESC\n",
+        "LIMIT 200\n"
+      ],
+      "parameters": [
+        {
+          "displayName": "fecha",
+          "keyword": "fecha",
+          "dataType": "STRING",
+          "defaultSelection": {
+            "values": {
+              "dataType": "STRING",
+              "values": [
+                {
+                  "value": "2016-05-22"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "displayName": "categoria",
+          "keyword": "categoria",
+          "dataType": "STRING",
+          "defaultSelection": {
+            "values": {
+              "dataType": "STRING",
+              "values": [
+                {
+                  "value": "Todas"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "displayName": "estado",
+          "keyword": "estado",
+          "dataType": "STRING",
+          "defaultSelection": {
+            "values": {
+              "dataType": "STRING",
+              "values": [
+                {
+                  "value": "Todos"
+                }
+              ]
+            }
+          }
+        }
+      ],
+      "catalog": "workspace",
+      "schema": "m5_forecast"
+    },
+    {
+      "name": "manana",
+      "displayName": "Mañana: previsión y stock",
+      "queryLines": [
+        "SELECT cat_id AS categoria_producto, concepto, round(sum(valor)) AS unidades\n",
+        "FROM (SELECT cat_id, stack(2, 'Previsión', predicted_sales, 'Stock recomendado', cast(recommended_stock AS double)) AS (concepto, valor)\n",
+        "      FROM gold_next_day)\n",
+        "WHERE (:categoria = 'Todas' OR cat_id = :categoria)\n",
+        "GROUP BY cat_id, concepto\n"
+      ],
+      "parameters": [
+        {
+          "displayName": "categoria",
+          "keyword": "categoria",
+          "dataType": "STRING",
+          "defaultSelection": {
+            "values": {
+              "dataType": "STRING",
+              "values": [
+                {
+                  "value": "Todas"
+                }
+              ]
+            }
+          }
+        }
+      ],
+      "catalog": "workspace",
+      "schema": "m5_forecast"
+    },
+    {
+      "name": "rend_kpi",
+      "displayName": "Rendimiento: indicadores",
+      "queryLines": [
+        "WITH base AS (SELECT * FROM gold_daily_status WHERE (:categoria = 'Todas' OR cat_id = :categoria)),\n",
+        "dias AS (SELECT date, sum(sales) AS s, sum(predicted_sales) AS p FROM base GROUP BY date)\n",
+        "SELECT sqrt(avg(pow(predicted_sales - sales, 2))) AS rmse,\n",
+        "       avg(abs(predicted_sales - sales)) AS mae,\n",
+        "       sum(abs(predicted_sales - sales)) / sum(sales) AS wape,\n",
+        "       (sum(predicted_sales) - sum(sales)) / sum(sales) AS sesgo,\n",
+        "       1 - sqrt(avg(pow(predicted_sales - sales, 2))) / sqrt(avg(pow(baseline_sales - sales, 2))) AS mejora,\n",
+        "       (SELECT sum(abs(p - s)) / sum(s) FROM dias) AS error_tienda\n",
+        "FROM base\n"
+      ],
+      "parameters": [
+        {
+          "displayName": "categoria",
+          "keyword": "categoria",
+          "dataType": "STRING",
+          "defaultSelection": {
+            "values": {
+              "dataType": "STRING",
+              "values": [
+                {
+                  "value": "Todas"
+                }
+              ]
+            }
+          }
+        }
+      ],
+      "catalog": "workspace",
+      "schema": "m5_forecast"
+    },
+    {
+      "name": "rend_dia",
+      "displayName": "Rendimiento: real, previsión y baseline",
+      "queryLines": [
+        "SELECT date AS fecha, serie, sum(valor) AS unidades\n",
+        "FROM (SELECT date, cat_id, stack(3, 'Venta real', cast(sales AS double), 'Previsión', predicted_sales,\n",
+        "                                    'Baseline (hace 7 días)', baseline_sales) AS (serie, valor)\n",
+        "      FROM gold_daily_status)\n",
+        "WHERE (:categoria = 'Todas' OR cat_id = :categoria)\n",
+        "GROUP BY date, serie\n"
+      ],
+      "parameters": [
+        {
+          "displayName": "categoria",
+          "keyword": "categoria",
+          "dataType": "STRING",
+          "defaultSelection": {
+            "values": {
+              "dataType": "STRING",
+              "values": [
+                {
+                  "value": "Todas"
+                }
+              ]
+            }
+          }
+        }
+      ],
+      "catalog": "workspace",
+      "schema": "m5_forecast"
+    },
+    {
+      "name": "rend_desviacion",
+      "displayName": "Rendimiento: desviación diaria",
+      "queryLines": [
+        "SELECT date AS fecha, sum(predicted_sales) / sum(sales) - 1 AS desviacion,\n",
+        "       CASE WHEN sum(predicted_sales) >= sum(sales) THEN 'Se pasa' ELSE 'Se queda corto' END AS sentido\n",
+        "FROM gold_daily_status\n",
+        "WHERE (:categoria = 'Todas' OR cat_id = :categoria)\n",
+        "GROUP BY date\n"
+      ],
+      "parameters": [
+        {
+          "displayName": "categoria",
+          "keyword": "categoria",
+          "dataType": "STRING",
+          "defaultSelection": {
+            "values": {
+              "dataType": "STRING",
+              "values": [
+                {
+                  "value": "Todas"
+                }
+              ]
+            }
+          }
+        }
+      ],
+      "catalog": "workspace",
+      "schema": "m5_forecast"
+    },
+    {
+      "name": "rend_dispersion",
+      "displayName": "Rendimiento: media por producto",
+      "queryLines": [
+        "WITH items AS (SELECT item_id, cat_id, avg(sales) AS real_media, avg(predicted_sales) AS prevision_media\n",
+        "               FROM gold_daily_status WHERE (:categoria = 'Todas' OR cat_id = :categoria) GROUP BY item_id, cat_id)\n",
+        "SELECT item_id AS producto, cat_id AS grupo, round(real_media, 3) AS real_media, round(prevision_media, 3) AS prevision_media\n",
+        "FROM items\n",
+        "UNION ALL\n",
+        "SELECT 'referencia', 'Acierto perfecto', round(m * i / 60, 3), round(m * i / 60, 3)\n",
+        "FROM (SELECT max(real_media) AS m FROM items) CROSS JOIN (SELECT explode(sequence(0, 60)) AS i)\n"
+      ],
+      "parameters": [
+        {
+          "displayName": "categoria",
+          "keyword": "categoria",
+          "dataType": "STRING",
+          "defaultSelection": {
+            "values": {
+              "dataType": "STRING",
+              "values": [
+                {
+                  "value": "Todas"
+                }
+              ]
+            }
+          }
+        }
+      ],
+      "catalog": "workspace",
+      "schema": "m5_forecast"
+    },
+    {
+      "name": "rend_calibracion",
+      "displayName": "Rendimiento: calibración",
+      "queryLines": [
+        "WITH t AS (SELECT sales, predicted_sales, ntile(10) OVER (ORDER BY predicted_sales) AS grupo\n",
+        "           FROM gold_daily_status WHERE (:categoria = 'Todas' OR cat_id = :categoria)),\n",
+        "g AS (SELECT grupo, avg(sales) AS s, avg(predicted_sales) AS p FROM t GROUP BY grupo)\n",
+        "SELECT grupo, stack(2, 'Venta real', s, 'Previsión', p) AS (serie, media) FROM g\n"
+      ],
+      "parameters": [
+        {
+          "displayName": "categoria",
+          "keyword": "categoria",
+          "dataType": "STRING",
+          "defaultSelection": {
+            "values": {
+              "dataType": "STRING",
+              "values": [
+                {
+                  "value": "Todas"
+                }
+              ]
+            }
+          }
+        }
+      ],
+      "catalog": "workspace",
+      "schema": "m5_forecast"
+    },
+    {
+      "name": "rend_errores",
+      "displayName": "Rendimiento: distribución del error",
+      "queryLines": [
+        "SELECT greatest(-6, least(6, cast(round(predicted_sales - sales) AS int))) AS error_unidades,\n",
+        "       count(*) / sum(count(*)) OVER () AS proporcion\n",
+        "FROM gold_daily_status\n",
+        "WHERE (:categoria = 'Todas' OR cat_id = :categoria)\n",
+        "GROUP BY 1\n"
+      ],
+      "parameters": [
+        {
+          "displayName": "categoria",
+          "keyword": "categoria",
+          "dataType": "STRING",
+          "defaultSelection": {
+            "values": {
+              "dataType": "STRING",
+              "values": [
+                {
+                  "value": "Todas"
+                }
+              ]
+            }
+          }
+        }
+      ],
+      "catalog": "workspace",
+      "schema": "m5_forecast"
+    },
+    {
+      "name": "rend_semana",
+      "displayName": "Rendimiento: error por día de la semana",
+      "queryLines": [
+        "SELECT concat(weekday(date) + 1, ' ', element_at(array('Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'), weekday(date) + 1)) AS dia, serie, sum(abs(valor - sales)) / sum(sales) AS wape\n",
+        "FROM (SELECT *, stack(2, 'Modelo', predicted_sales, 'Baseline', baseline_sales) AS (serie, valor) FROM gold_daily_status)\n",
+        "WHERE (:categoria = 'Todas' OR cat_id = :categoria)\n",
+        "GROUP BY 1, 2\n"
+      ],
+      "parameters": [
+        {
+          "displayName": "categoria",
+          "keyword": "categoria",
+          "dataType": "STRING",
+          "defaultSelection": {
+            "values": {
+              "dataType": "STRING",
+              "values": [
+                {
+                  "value": "Todas"
+                }
+              ]
+            }
+          }
+        }
+      ],
+      "catalog": "workspace",
+      "schema": "m5_forecast"
+    },
+    {
+      "name": "rend_departamento",
+      "displayName": "Rendimiento: error por departamento",
+      "queryLines": [
+        "SELECT dept_id AS departamento, serie, sum(abs(valor - sales)) / sum(sales) AS wape\n",
+        "FROM (SELECT *, stack(2, 'Modelo', predicted_sales, 'Baseline', baseline_sales) AS (serie, valor) FROM gold_daily_status)\n",
+        "WHERE (:categoria = 'Todas' OR cat_id = :categoria)\n",
+        "GROUP BY 1, 2\n"
+      ],
+      "parameters": [
+        {
+          "displayName": "categoria",
+          "keyword": "categoria",
+          "dataType": "STRING",
+          "defaultSelection": {
+            "values": {
+              "dataType": "STRING",
+              "values": [
+                {
+                  "value": "Todas"
+                }
+              ]
+            }
+          }
+        }
+      ],
+      "catalog": "workspace",
+      "schema": "m5_forecast"
+    },
+    {
+      "name": "rend_importancia",
+      "displayName": "Rendimiento: importancia de variables",
+      "queryLines": [
+        "SELECT feature AS variable, importance AS importancia FROM gold_feature_importance\n"
+      ],
+      "catalog": "workspace",
+      "schema": "m5_forecast"
+    },
+    {
+      "name": "rend_modelos",
+      "displayName": "Rendimiento: comparación de modelos",
+      "queryLines": [
+        "SELECT model AS modelo, round(valid_rmse, 4) AS rmse_validacion, round(test_rmse, 4) AS rmse_test,\n",
+        "       round(test_mae, 4) AS mae_test, round(test_wape, 4) AS wape_test,\n",
+        "       CASE WHEN selected THEN 'Sí' ELSE 'No' END AS elegido\n",
+        "FROM gold_model_results ORDER BY valid_rmse\n"
+      ],
+      "catalog": "workspace",
+      "schema": "m5_forecast"
+    },
+    {
+      "name": "rend_producto",
+      "displayName": "Rendimiento: un producto",
+      "queryLines": [
+        "SELECT date AS fecha, stack(3, 'Venta real', cast(sales AS double), 'Previsión', predicted_sales,\n",
+        "                               'Stock recomendado', cast(recommended_stock AS double)) AS (serie, unidades)\n",
+        "FROM gold_daily_status WHERE item_id = :producto\n"
+      ],
+      "parameters": [
+        {
+          "displayName": "producto",
+          "keyword": "producto",
+          "dataType": "STRING",
+          "defaultSelection": {
+            "values": {
+              "dataType": "STRING",
+              "values": [
+                {
+                  "value": "FOODS_3_090"
+                }
+              ]
+            }
+          }
+        }
+      ],
+      "catalog": "workspace",
+      "schema": "m5_forecast"
+    },
+    {
+      "name": "rend_peores",
+      "displayName": "Rendimiento: productos con más error",
+      "queryLines": [
+        "SELECT item_id AS producto, sum(sales) AS venta, round(sum(predicted_sales)) AS prevision,\n",
+        "       round(sum(abs(predicted_sales - sales))) AS error_absoluto,\n",
+        "       round((sum(predicted_sales) - sum(sales)) / nullif(sum(sales), 0), 3) AS sesgo\n",
+        "FROM gold_daily_status\n",
+        "WHERE (:categoria = 'Todas' OR cat_id = :categoria)\n",
+        "GROUP BY item_id ORDER BY error_absoluto DESC LIMIT 50\n"
+      ],
+      "parameters": [
+        {
+          "displayName": "categoria",
+          "keyword": "categoria",
+          "dataType": "STRING",
+          "defaultSelection": {
+            "values": {
+              "dataType": "STRING",
+              "values": [
+                {
+                  "value": "Todas"
+                }
+              ]
+            }
+          }
+        }
+      ],
+      "catalog": "workspace",
+      "schema": "m5_forecast"
+    },
+    {
+      "name": "stock_costes",
+      "displayName": "Stock: coste y cobertura",
+      "queryLines": [
+        "SELECT CASE policy WHEN 'newsvendor' THEN 'Newsvendor' WHEN 'prevision_mas_20' THEN 'Previsión + 20 %' ELSE 'Venta de hace 7 días' END AS politica, total_cost AS coste, fill_rate AS cobertura FROM gold_policy_costs\n"
+      ],
+      "catalog": "workspace",
+      "schema": "m5_forecast"
+    },
+    {
+      "name": "stock_unidades",
+      "displayName": "Stock: sobrantes y faltantes",
+      "queryLines": [
+        "SELECT CASE policy WHEN 'newsvendor' THEN 'Newsvendor' WHEN 'prevision_mas_20' THEN 'Previsión + 20 %' ELSE 'Venta de hace 7 días' END AS politica, stack(2, 'Sobran', units_over, 'Faltan', units_short) AS (tipo, unidades) FROM gold_policy_costs\n"
+      ],
+      "catalog": "workspace",
+      "schema": "m5_forecast"
+    },
+    {
+      "name": "stock_dia",
+      "displayName": "Stock: stock y venta por día",
+      "queryLines": [
+        "SELECT date AS fecha, serie, sum(valor) AS unidades\n",
+        "FROM (SELECT date, stack(2, 'Stock recomendado', recommended_stock, 'Venta real', cast(sales AS bigint)) AS (serie, valor) FROM gold_daily_status)\n",
+        "GROUP BY date, serie\n"
+      ],
+      "catalog": "workspace",
+      "schema": "m5_forecast"
+    },
+    {
+      "name": "stock_roturas",
+      "displayName": "Stock: roturas por día",
+      "queryLines": [
+        "SELECT date AS fecha, cat_id AS categoria_producto, count_if(status = 'Rotura') AS roturas FROM gold_daily_status GROUP BY date, cat_id\n"
+      ],
+      "catalog": "workspace",
+      "schema": "m5_forecast"
+    }
+  ],
+  "pages": [
+    {
+      "name": "dia",
+      "displayName": "El día",
+      "pageType": "PAGE_TYPE_CANVAS",
+      "layout": [
+        {
+          "widget": {
+            "name": "texto01",
+            "multilineTextboxSpec": {
+              "lines": [
+                "# Cómo va el día"
+              ]
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 0,
+            "width": 6,
+            "height": 1
+          }
+        },
+        {
+          "widget": {
+            "name": "filtro02",
+            "queries": [
+              {
+                "name": "opciones_fecha",
+                "query": {
+                  "datasetName": "opc_fecha",
+                  "fields": [
+                    {
+                      "name": "fecha",
+                      "expression": "`fecha`"
+                    },
+                    {
+                      "name": "fecha_associativity",
+                      "expression": "COUNT_IF(`associative_filter_predicate_group`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              },
+              {
+                "name": "parametro_dia_kpi_fecha",
+                "query": {
+                  "datasetName": "dia_kpi",
+                  "parameters": [
+                    {
+                      "name": "fecha",
+                      "keyword": "fecha"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              },
+              {
+                "name": "parametro_dia_estados_fecha",
+                "query": {
+                  "datasetName": "dia_estados",
+                  "parameters": [
+                    {
+                      "name": "fecha",
+                      "keyword": "fecha"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              },
+              {
+                "name": "parametro_dia_atencion_fecha",
+                "query": {
+                  "datasetName": "dia_atencion",
+                  "parameters": [
+                    {
+                      "name": "fecha",
+                      "keyword": "fecha"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "filter-single-select",
+              "encodings": {
+                "fields": [
+                  {
+                    "fieldName": "fecha",
+                    "displayName": "fecha",
+                    "queryName": "opciones_fecha"
+                  },
+                  {
+                    "parameterName": "fecha",
+                    "queryName": "parametro_dia_kpi_fecha"
+                  },
+                  {
+                    "parameterName": "fecha",
+                    "queryName": "parametro_dia_estados_fecha"
+                  },
+                  {
+                    "parameterName": "fecha",
+                    "queryName": "parametro_dia_atencion_fecha"
+                  }
+                ]
+              },
+              "selection": {
+                "defaultSelection": {
+                  "values": {
+                    "dataType": "STRING",
+                    "values": [
+                      {
+                        "value": "2016-05-22"
+                      }
+                    ]
+                  }
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Fecha simulada"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 1,
+            "width": 2,
+            "height": 1
+          }
+        },
+        {
+          "widget": {
+            "name": "filtro03",
+            "queries": [
+              {
+                "name": "opciones_categoria",
+                "query": {
+                  "datasetName": "opc_categoria",
+                  "fields": [
+                    {
+                      "name": "categoria",
+                      "expression": "`categoria`"
+                    },
+                    {
+                      "name": "categoria_associativity",
+                      "expression": "COUNT_IF(`associative_filter_predicate_group`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              },
+              {
+                "name": "parametro_dia_kpi_categoria",
+                "query": {
+                  "datasetName": "dia_kpi",
+                  "parameters": [
+                    {
+                      "name": "categoria",
+                      "keyword": "categoria"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              },
+              {
+                "name": "parametro_dia_evolucion_categoria",
+                "query": {
+                  "datasetName": "dia_evolucion",
+                  "parameters": [
+                    {
+                      "name": "categoria",
+                      "keyword": "categoria"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              },
+              {
+                "name": "parametro_dia_estados_categoria",
+                "query": {
+                  "datasetName": "dia_estados",
+                  "parameters": [
+                    {
+                      "name": "categoria",
+                      "keyword": "categoria"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              },
+              {
+                "name": "parametro_dia_atencion_categoria",
+                "query": {
+                  "datasetName": "dia_atencion",
+                  "parameters": [
+                    {
+                      "name": "categoria",
+                      "keyword": "categoria"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              },
+              {
+                "name": "parametro_manana_categoria",
+                "query": {
+                  "datasetName": "manana",
+                  "parameters": [
+                    {
+                      "name": "categoria",
+                      "keyword": "categoria"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "filter-single-select",
+              "encodings": {
+                "fields": [
+                  {
+                    "fieldName": "categoria",
+                    "displayName": "categoria",
+                    "queryName": "opciones_categoria"
+                  },
+                  {
+                    "parameterName": "categoria",
+                    "queryName": "parametro_dia_kpi_categoria"
+                  },
+                  {
+                    "parameterName": "categoria",
+                    "queryName": "parametro_dia_evolucion_categoria"
+                  },
+                  {
+                    "parameterName": "categoria",
+                    "queryName": "parametro_dia_estados_categoria"
+                  },
+                  {
+                    "parameterName": "categoria",
+                    "queryName": "parametro_dia_atencion_categoria"
+                  },
+                  {
+                    "parameterName": "categoria",
+                    "queryName": "parametro_manana_categoria"
+                  }
+                ]
+              },
+              "selection": {
+                "defaultSelection": {
+                  "values": {
+                    "dataType": "STRING",
+                    "values": [
+                      {
+                        "value": "Todas"
+                      }
+                    ]
+                  }
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Categoría"
+              }
+            }
+          },
+          "position": {
+            "x": 2,
+            "y": 1,
+            "width": 2,
+            "height": 1
+          }
+        },
+        {
+          "widget": {
+            "name": "filtro04",
+            "queries": [
+              {
+                "name": "opciones_estado",
+                "query": {
+                  "datasetName": "opc_estado",
+                  "fields": [
+                    {
+                      "name": "estado",
+                      "expression": "`estado`"
+                    },
+                    {
+                      "name": "estado_associativity",
+                      "expression": "COUNT_IF(`associative_filter_predicate_group`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              },
+              {
+                "name": "parametro_dia_atencion_estado",
+                "query": {
+                  "datasetName": "dia_atencion",
+                  "parameters": [
+                    {
+                      "name": "estado",
+                      "keyword": "estado"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "filter-single-select",
+              "encodings": {
+                "fields": [
+                  {
+                    "fieldName": "estado",
+                    "displayName": "estado",
+                    "queryName": "opciones_estado"
+                  },
+                  {
+                    "parameterName": "estado",
+                    "queryName": "parametro_dia_atencion_estado"
+                  }
+                ]
+              },
+              "selection": {
+                "defaultSelection": {
+                  "values": {
+                    "dataType": "STRING",
+                    "values": [
+                      {
+                        "value": "Todos"
+                      }
+                    ]
+                  }
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Estado (solo tabla)"
+              }
+            }
+          },
+          "position": {
+            "x": 4,
+            "y": 1,
+            "width": 2,
+            "height": 1
+          }
+        },
+        {
+          "widget": {
+            "name": "kpi05",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "dia_kpi",
+                  "fields": [
+                    {
+                      "name": "ventas",
+                      "expression": "`ventas`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "ventas",
+                  "format": {
+                    "type": "number-plain",
+                    "decimalPlaces": {
+                      "type": "max",
+                      "places": 0
+                    }
+                  },
+                  "displayName": "Unidades vendidas"
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Unidades vendidas"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 2,
+            "width": 1,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "kpi06",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "dia_kpi",
+                  "fields": [
+                    {
+                      "name": "prevision",
+                      "expression": "`prevision`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "prevision",
+                  "format": {
+                    "type": "number-plain",
+                    "decimalPlaces": {
+                      "type": "max",
+                      "places": 0
+                    }
+                  },
+                  "displayName": "Unidades previstas"
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Unidades previstas"
+              }
+            }
+          },
+          "position": {
+            "x": 1,
+            "y": 2,
+            "width": 1,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "kpi07",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "dia_kpi",
+                  "fields": [
+                    {
+                      "name": "desviacion",
+                      "expression": "`desviacion`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "desviacion",
+                  "format": {
+                    "type": "number-percent",
+                    "decimalPlaces": {
+                      "type": "max",
+                      "places": 1
+                    }
+                  },
+                  "displayName": "Venta frente a previsión"
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Venta frente a previsión"
+              }
+            }
+          },
+          "position": {
+            "x": 2,
+            "y": 2,
+            "width": 2,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "kpi08",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "dia_kpi",
+                  "fields": [
+                    {
+                      "name": "roturas",
+                      "expression": "`roturas`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "roturas",
+                  "format": {
+                    "type": "number-plain",
+                    "decimalPlaces": {
+                      "type": "max",
+                      "places": 0
+                    }
+                  },
+                  "displayName": "Productos en rotura"
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Productos en rotura",
+                "showDescription": true,
+                "description": "Venta mayor que el stock recomendado"
+              }
+            }
+          },
+          "position": {
+            "x": 4,
+            "y": 2,
+            "width": 2,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "line09",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "dia_evolucion",
+                  "fields": [
+                    {
+                      "name": "fecha",
+                      "expression": "`fecha`"
+                    },
+                    {
+                      "name": "unidades",
+                      "expression": "`unidades`"
+                    },
+                    {
+                      "name": "serie",
+                      "expression": "`serie`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "line",
+              "encodings": {
+                "x": {
+                  "fieldName": "fecha",
+                  "scale": {
+                    "type": "temporal"
+                  },
+                  "displayName": "fecha",
+                  "axis": {
+                    "title": ""
+                  }
+                },
+                "y": {
+                  "fieldName": "unidades",
+                  "scale": {
+                    "type": "quantitative"
+                  },
+                  "displayName": "Unidades",
+                  "axis": {
+                    "title": "Unidades"
+                  }
+                },
+                "color": {
+                  "fieldName": "serie",
+                  "displayName": " ",
+                  "scale": {
+                    "type": "categorical",
+                    "mappings": [
+                      {
+                        "value": "Venta real",
+                        "color": {
+                          "themeColorType": "visualizationColors",
+                          "position": 9
+                        }
+                      },
+                      {
+                        "value": "Previsión",
+                        "color": {
+                          "themeColorType": "visualizationColors",
+                          "position": 1
+                        }
+                      }
+                    ]
+                  }
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Venta real y previsión, 28 días"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 5,
+            "width": 4,
+            "height": 6
+          }
+        },
+        {
+          "widget": {
+            "name": "bar10",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "dia_estados",
+                  "fields": [
+                    {
+                      "name": "productos",
+                      "expression": "`productos`"
+                    },
+                    {
+                      "name": "estado",
+                      "expression": "`estado`"
+                    },
+                    {
+                      "name": "estado",
+                      "expression": "`estado`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "productos",
+                  "scale": {
+                    "type": "quantitative"
+                  },
+                  "displayName": "Productos",
+                  "axis": {
+                    "title": "Productos"
+                  }
+                },
+                "y": {
+                  "fieldName": "estado",
+                  "scale": {
+                    "type": "categorical"
+                  },
+                  "displayName": "estado",
+                  "axis": {
+                    "title": ""
+                  }
+                },
+                "color": {
+                  "fieldName": "estado",
+                  "displayName": " ",
+                  "scale": {
+                    "type": "categorical",
+                    "mappings": [
+                      {
+                        "value": "Rotura",
+                        "color": {
+                          "themeColorType": "visualizationColors",
+                          "position": 4
+                        }
+                      },
+                      {
+                        "value": "Venta alta",
+                        "color": {
+                          "themeColorType": "visualizationColors",
+                          "position": 2
+                        }
+                      },
+                      {
+                        "value": "Normal",
+                        "color": {
+                          "themeColorType": "visualizationColors",
+                          "position": 3
+                        }
+                      },
+                      {
+                        "value": "Sin ventas",
+                        "color": {
+                          "themeColorType": "visualizationColors",
+                          "position": 9
+                        }
+                      }
+                    ]
+                  }
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Productos por estado"
+              }
+            }
+          },
+          "position": {
+            "x": 4,
+            "y": 5,
+            "width": 2,
+            "height": 6
+          }
+        },
+        {
+          "widget": {
+            "name": "tabla11",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "dia_atencion",
+                  "fields": [
+                    {
+                      "name": "producto",
+                      "expression": "`producto`"
+                    },
+                    {
+                      "name": "estado",
+                      "expression": "`estado`"
+                    },
+                    {
+                      "name": "venta",
+                      "expression": "`venta`"
+                    },
+                    {
+                      "name": "prevision",
+                      "expression": "`prevision`"
+                    },
+                    {
+                      "name": "stock",
+                      "expression": "`stock`"
+                    },
+                    {
+                      "name": "sin_cubrir",
+                      "expression": "`sin_cubrir`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 1,
+              "widgetType": "table",
+              "encodings": {
+                "columns": [
+                  {
+                    "fieldName": "producto",
+                    "type": "string",
+                    "displayAs": "string",
+                    "visible": true,
+                    "order": 100000,
+                    "title": "Producto",
+                    "allowSearch": true,
+                    "alignContent": "left",
+                    "allowHTML": false,
+                    "highlightLinks": false,
+                    "useMonospaceFont": false,
+                    "preserveWhitespace": false,
+                    "booleanValues": [
+                      "false",
+                      "true"
+                    ]
+                  },
+                  {
+                    "fieldName": "estado",
+                    "type": "string",
+                    "displayAs": "string",
+                    "visible": true,
+                    "order": 100001,
+                    "title": "Estado",
+                    "allowSearch": false,
+                    "alignContent": "left",
+                    "allowHTML": false,
+                    "highlightLinks": false,
+                    "useMonospaceFont": false,
+                    "preserveWhitespace": false,
+                    "booleanValues": [
+                      "false",
+                      "true"
+                    ]
+                  },
+                  {
+                    "fieldName": "venta",
+                    "type": "integer",
+                    "displayAs": "number",
+                    "visible": true,
+                    "order": 100002,
+                    "title": "Venta",
+                    "allowSearch": false,
+                    "alignContent": "right",
+                    "allowHTML": false,
+                    "highlightLinks": false,
+                    "useMonospaceFont": false,
+                    "preserveWhitespace": false,
+                    "booleanValues": [
+                      "false",
+                      "true"
+                    ]
+                  },
+                  {
+                    "fieldName": "prevision",
+                    "type": "float",
+                    "displayAs": "number",
+                    "visible": true,
+                    "order": 100003,
+                    "title": "Previsión",
+                    "allowSearch": false,
+                    "alignContent": "right",
+                    "allowHTML": false,
+                    "highlightLinks": false,
+                    "useMonospaceFont": false,
+                    "preserveWhitespace": false,
+                    "booleanValues": [
+                      "false",
+                      "true"
+                    ]
+                  },
+                  {
+                    "fieldName": "stock",
+                    "type": "integer",
+                    "displayAs": "number",
+                    "visible": true,
+                    "order": 100004,
+                    "title": "Stock",
+                    "allowSearch": false,
+                    "alignContent": "right",
+                    "allowHTML": false,
+                    "highlightLinks": false,
+                    "useMonospaceFont": false,
+                    "preserveWhitespace": false,
+                    "booleanValues": [
+                      "false",
+                      "true"
+                    ]
+                  },
+                  {
+                    "fieldName": "sin_cubrir",
+                    "type": "integer",
+                    "displayAs": "number",
+                    "visible": true,
+                    "order": 100005,
+                    "title": "Sin cubrir",
+                    "allowSearch": false,
+                    "alignContent": "right",
+                    "allowHTML": false,
+                    "highlightLinks": false,
+                    "useMonospaceFont": false,
+                    "preserveWhitespace": false,
+                    "booleanValues": [
+                      "false",
+                      "true"
+                    ]
+                  }
+                ]
+              },
+              "invisibleColumns": [],
+              "allowHTMLByDefault": false,
+              "itemsPerPage": 25,
+              "paginationSize": "default",
+              "condensed": true,
+              "withRowNumber": false,
+              "frame": {
+                "showTitle": true,
+                "title": "Productos que necesitan atención",
+                "showDescription": true,
+                "description": "Roturas primero. Con el filtro de estado se ven los demás."
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 11,
+            "width": 4,
+            "height": 8
+          }
+        },
+        {
+          "widget": {
+            "name": "bar12",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "manana",
+                  "fields": [
+                    {
+                      "name": "categoria_producto",
+                      "expression": "`categoria_producto`"
+                    },
+                    {
+                      "name": "unidades",
+                      "expression": "`unidades`"
+                    },
+                    {
+                      "name": "concepto",
+                      "expression": "`concepto`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "categoria_producto",
+                  "scale": {
+                    "type": "categorical"
+                  },
+                  "displayName": "categoria_producto",
+                  "axis": {
+                    "title": ""
+                  }
+                },
+                "y": {
+                  "fieldName": "unidades",
+                  "scale": {
+                    "type": "quantitative"
+                  },
+                  "displayName": "Unidades",
+                  "axis": {
+                    "title": "Unidades"
+                  }
+                },
+                "color": {
+                  "fieldName": "concepto",
+                  "displayName": " ",
+                  "scale": {
+                    "type": "categorical",
+                    "mappings": [
+                      {
+                        "value": "Previsión",
+                        "color": {
+                          "themeColorType": "visualizationColors",
+                          "position": 1
+                        }
+                      },
+                      {
+                        "value": "Stock recomendado",
+                        "color": {
+                          "themeColorType": "visualizationColors",
+                          "position": 3
+                        }
+                      }
+                    ]
+                  }
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Previsión para mañana (23/05/2016)",
+                "showDescription": true,
+                "description": "Día siguiente a la última venta; no depende de la fecha elegida"
+              },
+              "mark": {
+                "layout": "group"
+              }
+            }
+          },
+          "position": {
+            "x": 4,
+            "y": 11,
+            "width": 2,
+            "height": 8
+          }
+        }
+      ]
+    },
+    {
+      "name": "rendimiento",
+      "displayName": "Rendimiento",
+      "pageType": "PAGE_TYPE_CANVAS",
+      "layout": [
+        {
+          "widget": {
+            "name": "texto13",
+            "multilineTextboxSpec": {
+              "lines": [
+                "# Qué tal acierta el modelo"
+              ]
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 0,
+            "width": 6,
+            "height": 1
+          }
+        },
+        {
+          "widget": {
+            "name": "filtro14",
+            "queries": [
+              {
+                "name": "opciones_categoria",
+                "query": {
+                  "datasetName": "opc_categoria",
+                  "fields": [
+                    {
+                      "name": "categoria",
+                      "expression": "`categoria`"
+                    },
+                    {
+                      "name": "categoria_associativity",
+                      "expression": "COUNT_IF(`associative_filter_predicate_group`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              },
+              {
+                "name": "parametro_rend_kpi_categoria",
+                "query": {
+                  "datasetName": "rend_kpi",
+                  "parameters": [
+                    {
+                      "name": "categoria",
+                      "keyword": "categoria"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              },
+              {
+                "name": "parametro_rend_dia_categoria",
+                "query": {
+                  "datasetName": "rend_dia",
+                  "parameters": [
+                    {
+                      "name": "categoria",
+                      "keyword": "categoria"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              },
+              {
+                "name": "parametro_rend_desviacion_categoria",
+                "query": {
+                  "datasetName": "rend_desviacion",
+                  "parameters": [
+                    {
+                      "name": "categoria",
+                      "keyword": "categoria"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              },
+              {
+                "name": "parametro_rend_dispersion_categoria",
+                "query": {
+                  "datasetName": "rend_dispersion",
+                  "parameters": [
+                    {
+                      "name": "categoria",
+                      "keyword": "categoria"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              },
+              {
+                "name": "parametro_rend_calibracion_categoria",
+                "query": {
+                  "datasetName": "rend_calibracion",
+                  "parameters": [
+                    {
+                      "name": "categoria",
+                      "keyword": "categoria"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              },
+              {
+                "name": "parametro_rend_errores_categoria",
+                "query": {
+                  "datasetName": "rend_errores",
+                  "parameters": [
+                    {
+                      "name": "categoria",
+                      "keyword": "categoria"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              },
+              {
+                "name": "parametro_rend_semana_categoria",
+                "query": {
+                  "datasetName": "rend_semana",
+                  "parameters": [
+                    {
+                      "name": "categoria",
+                      "keyword": "categoria"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              },
+              {
+                "name": "parametro_rend_departamento_categoria",
+                "query": {
+                  "datasetName": "rend_departamento",
+                  "parameters": [
+                    {
+                      "name": "categoria",
+                      "keyword": "categoria"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              },
+              {
+                "name": "parametro_rend_peores_categoria",
+                "query": {
+                  "datasetName": "rend_peores",
+                  "parameters": [
+                    {
+                      "name": "categoria",
+                      "keyword": "categoria"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "filter-single-select",
+              "encodings": {
+                "fields": [
+                  {
+                    "fieldName": "categoria",
+                    "displayName": "categoria",
+                    "queryName": "opciones_categoria"
+                  },
+                  {
+                    "parameterName": "categoria",
+                    "queryName": "parametro_rend_kpi_categoria"
+                  },
+                  {
+                    "parameterName": "categoria",
+                    "queryName": "parametro_rend_dia_categoria"
+                  },
+                  {
+                    "parameterName": "categoria",
+                    "queryName": "parametro_rend_desviacion_categoria"
+                  },
+                  {
+                    "parameterName": "categoria",
+                    "queryName": "parametro_rend_dispersion_categoria"
+                  },
+                  {
+                    "parameterName": "categoria",
+                    "queryName": "parametro_rend_calibracion_categoria"
+                  },
+                  {
+                    "parameterName": "categoria",
+                    "queryName": "parametro_rend_errores_categoria"
+                  },
+                  {
+                    "parameterName": "categoria",
+                    "queryName": "parametro_rend_semana_categoria"
+                  },
+                  {
+                    "parameterName": "categoria",
+                    "queryName": "parametro_rend_departamento_categoria"
+                  },
+                  {
+                    "parameterName": "categoria",
+                    "queryName": "parametro_rend_peores_categoria"
+                  }
+                ]
+              },
+              "selection": {
+                "defaultSelection": {
+                  "values": {
+                    "dataType": "STRING",
+                    "values": [
+                      {
+                        "value": "Todas"
+                      }
+                    ]
+                  }
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Categoría"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 1,
+            "width": 3,
+            "height": 1
+          }
+        },
+        {
+          "widget": {
+            "name": "filtro15",
+            "queries": [
+              {
+                "name": "opciones_producto",
+                "query": {
+                  "datasetName": "opc_producto",
+                  "fields": [
+                    {
+                      "name": "producto",
+                      "expression": "`producto`"
+                    },
+                    {
+                      "name": "producto_associativity",
+                      "expression": "COUNT_IF(`associative_filter_predicate_group`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              },
+              {
+                "name": "parametro_rend_producto_producto",
+                "query": {
+                  "datasetName": "rend_producto",
+                  "parameters": [
+                    {
+                      "name": "producto",
+                      "keyword": "producto"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "filter-single-select",
+              "encodings": {
+                "fields": [
+                  {
+                    "fieldName": "producto",
+                    "displayName": "producto",
+                    "queryName": "opciones_producto"
+                  },
+                  {
+                    "parameterName": "producto",
+                    "queryName": "parametro_rend_producto_producto"
+                  }
+                ]
+              },
+              "selection": {
+                "defaultSelection": {
+                  "values": {
+                    "dataType": "STRING",
+                    "values": [
+                      {
+                        "value": "FOODS_3_090"
+                      }
+                    ]
+                  }
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Producto (gráfico individual)"
+              }
+            }
+          },
+          "position": {
+            "x": 3,
+            "y": 1,
+            "width": 3,
+            "height": 1
+          }
+        },
+        {
+          "widget": {
+            "name": "kpi16",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "rend_kpi",
+                  "fields": [
+                    {
+                      "name": "mejora",
+                      "expression": "`mejora`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "mejora",
+                  "format": {
+                    "type": "number-percent",
+                    "decimalPlaces": {
+                      "type": "max",
+                      "places": 1
+                    }
+                  },
+                  "displayName": "Mejora sobre baseline"
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Mejora sobre baseline",
+                "showDescription": true,
+                "description": "Reducción del RMSE"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 2,
+            "width": 1,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "kpi17",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "rend_kpi",
+                  "fields": [
+                    {
+                      "name": "rmse",
+                      "expression": "`rmse`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "rmse",
+                  "format": {
+                    "type": "number-plain",
+                    "decimalPlaces": {
+                      "type": "exact",
+                      "places": 2
+                    }
+                  },
+                  "displayName": "RMSE"
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "RMSE",
+                "showDescription": true,
+                "description": "Castiga los errores grandes"
+              }
+            }
+          },
+          "position": {
+            "x": 1,
+            "y": 2,
+            "width": 1,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "kpi18",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "rend_kpi",
+                  "fields": [
+                    {
+                      "name": "mae",
+                      "expression": "`mae`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "mae",
+                  "format": {
+                    "type": "number-plain",
+                    "decimalPlaces": {
+                      "type": "exact",
+                      "places": 2
+                    }
+                  },
+                  "displayName": "MAE"
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "MAE",
+                "showDescription": true,
+                "description": "Error medio en unidades"
+              }
+            }
+          },
+          "position": {
+            "x": 2,
+            "y": 2,
+            "width": 1,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "kpi19",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "rend_kpi",
+                  "fields": [
+                    {
+                      "name": "wape",
+                      "expression": "`wape`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "wape",
+                  "format": {
+                    "type": "number-percent",
+                    "decimalPlaces": {
+                      "type": "max",
+                      "places": 1
+                    }
+                  },
+                  "displayName": "WAPE producto-día"
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "WAPE producto-día",
+                "showDescription": true,
+                "description": "Error sobre la venta"
+              }
+            }
+          },
+          "position": {
+            "x": 3,
+            "y": 2,
+            "width": 1,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "kpi20",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "rend_kpi",
+                  "fields": [
+                    {
+                      "name": "error_tienda",
+                      "expression": "`error_tienda`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "error_tienda",
+                  "format": {
+                    "type": "number-percent",
+                    "decimalPlaces": {
+                      "type": "max",
+                      "places": 1
+                    }
+                  },
+                  "displayName": "WAPE del total diario"
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "WAPE del total diario",
+                "showDescription": true,
+                "description": "Los errores se compensan"
+              }
+            }
+          },
+          "position": {
+            "x": 4,
+            "y": 2,
+            "width": 1,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "kpi21",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "rend_kpi",
+                  "fields": [
+                    {
+                      "name": "sesgo",
+                      "expression": "`sesgo`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "sesgo",
+                  "format": {
+                    "type": "number-percent",
+                    "decimalPlaces": {
+                      "type": "max",
+                      "places": 1
+                    }
+                  },
+                  "displayName": "Sesgo"
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Sesgo",
+                "showDescription": true,
+                "description": "Negativo: se queda corto"
+              }
+            }
+          },
+          "position": {
+            "x": 5,
+            "y": 2,
+            "width": 1,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "line22",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "rend_dia",
+                  "fields": [
+                    {
+                      "name": "fecha",
+                      "expression": "`fecha`"
+                    },
+                    {
+                      "name": "unidades",
+                      "expression": "`unidades`"
+                    },
+                    {
+                      "name": "serie",
+                      "expression": "`serie`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "line",
+              "encodings": {
+                "x": {
+                  "fieldName": "fecha",
+                  "scale": {
+                    "type": "temporal"
+                  },
+                  "displayName": "fecha",
+                  "axis": {
+                    "title": ""
+                  }
+                },
+                "y": {
+                  "fieldName": "unidades",
+                  "scale": {
+                    "type": "quantitative"
+                  },
+                  "displayName": "Unidades",
+                  "axis": {
+                    "title": "Unidades"
+                  }
+                },
+                "color": {
+                  "fieldName": "serie",
+                  "displayName": " ",
+                  "scale": {
+                    "type": "categorical",
+                    "mappings": [
+                      {
+                        "value": "Venta real",
+                        "color": {
+                          "themeColorType": "visualizationColors",
+                          "position": 9
+                        }
+                      },
+                      {
+                        "value": "Previsión",
+                        "color": {
+                          "themeColorType": "visualizationColors",
+                          "position": 1
+                        }
+                      },
+                      {
+                        "value": "Baseline (hace 7 días)",
+                        "color": {
+                          "themeColorType": "visualizationColors",
+                          "position": 2
+                        }
+                      }
+                    ]
+                  }
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Predicho frente a real, con el baseline"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 5,
+            "width": 6,
+            "height": 6
+          }
+        },
+        {
+          "widget": {
+            "name": "bar23",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "rend_desviacion",
+                  "fields": [
+                    {
+                      "name": "fecha",
+                      "expression": "`fecha`"
+                    },
+                    {
+                      "name": "desviacion",
+                      "expression": "`desviacion`"
+                    },
+                    {
+                      "name": "sentido",
+                      "expression": "`sentido`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "fecha",
+                  "scale": {
+                    "type": "temporal"
+                  },
+                  "displayName": "fecha",
+                  "axis": {
+                    "title": ""
+                  }
+                },
+                "y": {
+                  "fieldName": "desviacion",
+                  "scale": {
+                    "type": "quantitative"
+                  },
+                  "displayName": "Previsión / real - 1",
+                  "axis": {
+                    "title": "Previsión / real - 1"
+                  },
+                  "format": {
+                    "type": "number-percent",
+                    "decimalPlaces": {
+                      "type": "max",
+                      "places": 1
+                    }
+                  }
+                },
+                "color": {
+                  "fieldName": "sentido",
+                  "displayName": " ",
+                  "scale": {
+                    "type": "categorical",
+                    "mappings": [
+                      {
+                        "value": "Se pasa",
+                        "color": {
+                          "themeColorType": "visualizationColors",
+                          "position": 2
+                        }
+                      },
+                      {
+                        "value": "Se queda corto",
+                        "color": {
+                          "themeColorType": "visualizationColors",
+                          "position": 1
+                        }
+                      }
+                    ]
+                  }
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Desviación de la previsión por día"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 11,
+            "width": 3,
+            "height": 6
+          }
+        },
+        {
+          "widget": {
+            "name": "bar24",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "rend_errores",
+                  "fields": [
+                    {
+                      "name": "error_unidades",
+                      "expression": "`error_unidades`"
+                    },
+                    {
+                      "name": "proporcion",
+                      "expression": "`proporcion`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "error_unidades",
+                  "scale": {
+                    "type": "categorical"
+                  },
+                  "displayName": "Previsión - real (unidades; extremos agrupados en ±6)",
+                  "axis": {
+                    "title": "Previsión - real (unidades; extremos agrupados en ±6)"
+                  }
+                },
+                "y": {
+                  "fieldName": "proporcion",
+                  "scale": {
+                    "type": "quantitative"
+                  },
+                  "displayName": "% de productos y días",
+                  "axis": {
+                    "title": "% de productos y días"
+                  },
+                  "format": {
+                    "type": "number-percent",
+                    "decimalPlaces": {
+                      "type": "max",
+                      "places": 1
+                    }
+                  }
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Distribución del error"
+              }
+            }
+          },
+          "position": {
+            "x": 3,
+            "y": 11,
+            "width": 3,
+            "height": 6
+          }
+        },
+        {
+          "widget": {
+            "name": "scatter25",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "rend_dispersion",
+                  "fields": [
+                    {
+                      "name": "real_media",
+                      "expression": "`real_media`"
+                    },
+                    {
+                      "name": "prevision_media",
+                      "expression": "`prevision_media`"
+                    },
+                    {
+                      "name": "grupo",
+                      "expression": "`grupo`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "scatter",
+              "encodings": {
+                "x": {
+                  "fieldName": "real_media",
+                  "scale": {
+                    "type": "quantitative"
+                  },
+                  "displayName": "Venta media diaria real",
+                  "axis": {
+                    "title": "Venta media diaria real"
+                  }
+                },
+                "y": {
+                  "fieldName": "prevision_media",
+                  "scale": {
+                    "type": "quantitative"
+                  },
+                  "displayName": "Previsión media diaria",
+                  "axis": {
+                    "title": "Previsión media diaria"
+                  }
+                },
+                "color": {
+                  "fieldName": "grupo",
+                  "displayName": " ",
+                  "scale": {
+                    "type": "categorical",
+                    "mappings": [
+                      {
+                        "value": "FOODS",
+                        "color": {
+                          "themeColorType": "visualizationColors",
+                          "position": 1
+                        }
+                      },
+                      {
+                        "value": "HOUSEHOLD",
+                        "color": {
+                          "themeColorType": "visualizationColors",
+                          "position": 2
+                        }
+                      },
+                      {
+                        "value": "HOBBIES",
+                        "color": {
+                          "themeColorType": "visualizationColors",
+                          "position": 3
+                        }
+                      },
+                      {
+                        "value": "Acierto perfecto",
+                        "color": {
+                          "themeColorType": "visualizationColors",
+                          "position": 9
+                        }
+                      }
+                    ]
+                  }
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Cada punto es un producto",
+                "showDescription": true,
+                "description": "Cuanto más cerca de la diagonal, mejor"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 17,
+            "width": 3,
+            "height": 7
+          }
+        },
+        {
+          "widget": {
+            "name": "line26",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "rend_calibracion",
+                  "fields": [
+                    {
+                      "name": "grupo",
+                      "expression": "`grupo`"
+                    },
+                    {
+                      "name": "media",
+                      "expression": "`media`"
+                    },
+                    {
+                      "name": "serie",
+                      "expression": "`serie`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "line",
+              "encodings": {
+                "x": {
+                  "fieldName": "grupo",
+                  "scale": {
+                    "type": "categorical"
+                  },
+                  "displayName": "10 grupos, de menor a mayor previsión",
+                  "axis": {
+                    "title": "10 grupos, de menor a mayor previsión"
+                  }
+                },
+                "y": {
+                  "fieldName": "media",
+                  "scale": {
+                    "type": "quantitative"
+                  },
+                  "displayName": "Unidades medias",
+                  "axis": {
+                    "title": "Unidades medias"
+                  }
+                },
+                "color": {
+                  "fieldName": "serie",
+                  "displayName": " ",
+                  "scale": {
+                    "type": "categorical",
+                    "mappings": [
+                      {
+                        "value": "Venta real",
+                        "color": {
+                          "themeColorType": "visualizationColors",
+                          "position": 9
+                        }
+                      },
+                      {
+                        "value": "Previsión",
+                        "color": {
+                          "themeColorType": "visualizationColors",
+                          "position": 1
+                        }
+                      }
+                    ]
+                  }
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Calibración por nivel de previsión",
+                "showDescription": true,
+                "description": "Si las líneas coinciden, la previsión es fiable en todos los niveles"
+              }
+            }
+          },
+          "position": {
+            "x": 3,
+            "y": 17,
+            "width": 3,
+            "height": 7
+          }
+        },
+        {
+          "widget": {
+            "name": "bar27",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "rend_semana",
+                  "fields": [
+                    {
+                      "name": "dia",
+                      "expression": "`dia`"
+                    },
+                    {
+                      "name": "wape",
+                      "expression": "`wape`"
+                    },
+                    {
+                      "name": "serie",
+                      "expression": "`serie`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "dia",
+                  "scale": {
+                    "type": "categorical"
+                  },
+                  "displayName": "dia",
+                  "axis": {
+                    "title": ""
+                  }
+                },
+                "y": {
+                  "fieldName": "wape",
+                  "scale": {
+                    "type": "quantitative"
+                  },
+                  "displayName": "WAPE",
+                  "axis": {
+                    "title": "WAPE"
+                  },
+                  "format": {
+                    "type": "number-percent",
+                    "decimalPlaces": {
+                      "type": "max",
+                      "places": 1
+                    }
+                  }
+                },
+                "color": {
+                  "fieldName": "serie",
+                  "displayName": " ",
+                  "scale": {
+                    "type": "categorical",
+                    "mappings": [
+                      {
+                        "value": "Modelo",
+                        "color": {
+                          "themeColorType": "visualizationColors",
+                          "position": 1
+                        }
+                      },
+                      {
+                        "value": "Baseline",
+                        "color": {
+                          "themeColorType": "visualizationColors",
+                          "position": 2
+                        }
+                      }
+                    ]
+                  }
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Error por día de la semana"
+              },
+              "mark": {
+                "layout": "group"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 24,
+            "width": 3,
+            "height": 6
+          }
+        },
+        {
+          "widget": {
+            "name": "bar28",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "rend_departamento",
+                  "fields": [
+                    {
+                      "name": "departamento",
+                      "expression": "`departamento`"
+                    },
+                    {
+                      "name": "wape",
+                      "expression": "`wape`"
+                    },
+                    {
+                      "name": "serie",
+                      "expression": "`serie`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "departamento",
+                  "scale": {
+                    "type": "categorical"
+                  },
+                  "displayName": "departamento",
+                  "axis": {
+                    "title": ""
+                  }
+                },
+                "y": {
+                  "fieldName": "wape",
+                  "scale": {
+                    "type": "quantitative"
+                  },
+                  "displayName": "WAPE",
+                  "axis": {
+                    "title": "WAPE"
+                  },
+                  "format": {
+                    "type": "number-percent",
+                    "decimalPlaces": {
+                      "type": "max",
+                      "places": 1
+                    }
+                  }
+                },
+                "color": {
+                  "fieldName": "serie",
+                  "displayName": " ",
+                  "scale": {
+                    "type": "categorical",
+                    "mappings": [
+                      {
+                        "value": "Modelo",
+                        "color": {
+                          "themeColorType": "visualizationColors",
+                          "position": 1
+                        }
+                      },
+                      {
+                        "value": "Baseline",
+                        "color": {
+                          "themeColorType": "visualizationColors",
+                          "position": 2
+                        }
+                      }
+                    ]
+                  }
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Error por departamento"
+              },
+              "mark": {
+                "layout": "group"
+              }
+            }
+          },
+          "position": {
+            "x": 3,
+            "y": 24,
+            "width": 3,
+            "height": 6
+          }
+        },
+        {
+          "widget": {
+            "name": "line29",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "rend_producto",
+                  "fields": [
+                    {
+                      "name": "fecha",
+                      "expression": "`fecha`"
+                    },
+                    {
+                      "name": "unidades",
+                      "expression": "`unidades`"
+                    },
+                    {
+                      "name": "serie",
+                      "expression": "`serie`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "line",
+              "encodings": {
+                "x": {
+                  "fieldName": "fecha",
+                  "scale": {
+                    "type": "temporal"
+                  },
+                  "displayName": "fecha",
+                  "axis": {
+                    "title": ""
+                  }
+                },
+                "y": {
+                  "fieldName": "unidades",
+                  "scale": {
+                    "type": "quantitative"
+                  },
+                  "displayName": "Unidades",
+                  "axis": {
+                    "title": "Unidades"
+                  }
+                },
+                "color": {
+                  "fieldName": "serie",
+                  "displayName": " ",
+                  "scale": {
+                    "type": "categorical",
+                    "mappings": [
+                      {
+                        "value": "Venta real",
+                        "color": {
+                          "themeColorType": "visualizationColors",
+                          "position": 9
+                        }
+                      },
+                      {
+                        "value": "Previsión",
+                        "color": {
+                          "themeColorType": "visualizationColors",
+                          "position": 1
+                        }
+                      },
+                      {
+                        "value": "Stock recomendado",
+                        "color": {
+                          "themeColorType": "visualizationColors",
+                          "position": 3
+                        }
+                      }
+                    ]
+                  }
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Un producto al detalle",
+                "showDescription": true,
+                "description": "Elige el producto en el filtro de arriba"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 30,
+            "width": 6,
+            "height": 6
+          }
+        },
+        {
+          "widget": {
+            "name": "bar30",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "rend_importancia",
+                  "fields": [
+                    {
+                      "name": "importancia",
+                      "expression": "`importancia`"
+                    },
+                    {
+                      "name": "variable",
+                      "expression": "`variable`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "importancia",
+                  "scale": {
+                    "type": "quantitative"
+                  },
+                  "displayName": "Importancia (ganancia media)",
+                  "axis": {
+                    "title": "Importancia (ganancia media)"
+                  },
+                  "format": {
+                    "type": "number-percent",
+                    "decimalPlaces": {
+                      "type": "max",
+                      "places": 1
+                    }
+                  }
+                },
+                "y": {
+                  "fieldName": "variable",
+                  "scale": {
+                    "type": "categorical",
+                    "sort": {
+                      "by": "x-reversed"
+                    }
+                  },
+                  "displayName": "variable",
+                  "axis": {
+                    "title": ""
+                  }
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Qué variables pesan más"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 36,
+            "width": 3,
+            "height": 8
+          }
+        },
+        {
+          "widget": {
+            "name": "tabla31",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "rend_peores",
+                  "fields": [
+                    {
+                      "name": "producto",
+                      "expression": "`producto`"
+                    },
+                    {
+                      "name": "venta",
+                      "expression": "`venta`"
+                    },
+                    {
+                      "name": "prevision",
+                      "expression": "`prevision`"
+                    },
+                    {
+                      "name": "error_absoluto",
+                      "expression": "`error_absoluto`"
+                    },
+                    {
+                      "name": "sesgo",
+                      "expression": "`sesgo`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 1,
+              "widgetType": "table",
+              "encodings": {
+                "columns": [
+                  {
+                    "fieldName": "producto",
+                    "type": "string",
+                    "displayAs": "string",
+                    "visible": true,
+                    "order": 100000,
+                    "title": "Producto",
+                    "allowSearch": true,
+                    "alignContent": "left",
+                    "allowHTML": false,
+                    "highlightLinks": false,
+                    "useMonospaceFont": false,
+                    "preserveWhitespace": false,
+                    "booleanValues": [
+                      "false",
+                      "true"
+                    ]
+                  },
+                  {
+                    "fieldName": "venta",
+                    "type": "integer",
+                    "displayAs": "number",
+                    "visible": true,
+                    "order": 100001,
+                    "title": "Venta",
+                    "allowSearch": false,
+                    "alignContent": "right",
+                    "allowHTML": false,
+                    "highlightLinks": false,
+                    "useMonospaceFont": false,
+                    "preserveWhitespace": false,
+                    "booleanValues": [
+                      "false",
+                      "true"
+                    ]
+                  },
+                  {
+                    "fieldName": "prevision",
+                    "type": "float",
+                    "displayAs": "number",
+                    "visible": true,
+                    "order": 100002,
+                    "title": "Previsión",
+                    "allowSearch": false,
+                    "alignContent": "right",
+                    "allowHTML": false,
+                    "highlightLinks": false,
+                    "useMonospaceFont": false,
+                    "preserveWhitespace": false,
+                    "booleanValues": [
+                      "false",
+                      "true"
+                    ]
+                  },
+                  {
+                    "fieldName": "error_absoluto",
+                    "type": "float",
+                    "displayAs": "number",
+                    "visible": true,
+                    "order": 100003,
+                    "title": "Error absoluto",
+                    "allowSearch": false,
+                    "alignContent": "right",
+                    "allowHTML": false,
+                    "highlightLinks": false,
+                    "useMonospaceFont": false,
+                    "preserveWhitespace": false,
+                    "booleanValues": [
+                      "false",
+                      "true"
+                    ]
+                  },
+                  {
+                    "fieldName": "sesgo",
+                    "type": "float",
+                    "displayAs": "number",
+                    "visible": true,
+                    "order": 100004,
+                    "title": "Sesgo",
+                    "allowSearch": false,
+                    "alignContent": "right",
+                    "allowHTML": false,
+                    "highlightLinks": false,
+                    "useMonospaceFont": false,
+                    "preserveWhitespace": false,
+                    "booleanValues": [
+                      "false",
+                      "true"
+                    ]
+                  }
+                ]
+              },
+              "invisibleColumns": [],
+              "allowHTMLByDefault": false,
+              "itemsPerPage": 25,
+              "paginationSize": "default",
+              "condensed": true,
+              "withRowNumber": false,
+              "frame": {
+                "showTitle": true,
+                "title": "Productos con más error",
+                "showDescription": true,
+                "description": "Suma de los 28 días"
+              }
+            }
+          },
+          "position": {
+            "x": 3,
+            "y": 36,
+            "width": 3,
+            "height": 8
+          }
+        },
+        {
+          "widget": {
+            "name": "tabla32",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "rend_modelos",
+                  "fields": [
+                    {
+                      "name": "modelo",
+                      "expression": "`modelo`"
+                    },
+                    {
+                      "name": "rmse_validacion",
+                      "expression": "`rmse_validacion`"
+                    },
+                    {
+                      "name": "rmse_test",
+                      "expression": "`rmse_test`"
+                    },
+                    {
+                      "name": "mae_test",
+                      "expression": "`mae_test`"
+                    },
+                    {
+                      "name": "wape_test",
+                      "expression": "`wape_test`"
+                    },
+                    {
+                      "name": "elegido",
+                      "expression": "`elegido`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 1,
+              "widgetType": "table",
+              "encodings": {
+                "columns": [
+                  {
+                    "fieldName": "modelo",
+                    "type": "string",
+                    "displayAs": "string",
+                    "visible": true,
+                    "order": 100000,
+                    "title": "Modelo",
+                    "allowSearch": false,
+                    "alignContent": "left",
+                    "allowHTML": false,
+                    "highlightLinks": false,
+                    "useMonospaceFont": false,
+                    "preserveWhitespace": false,
+                    "booleanValues": [
+                      "false",
+                      "true"
+                    ]
+                  },
+                  {
+                    "fieldName": "rmse_validacion",
+                    "type": "float",
+                    "displayAs": "number",
+                    "visible": true,
+                    "order": 100001,
+                    "title": "RMSE validación",
+                    "allowSearch": false,
+                    "alignContent": "right",
+                    "allowHTML": false,
+                    "highlightLinks": false,
+                    "useMonospaceFont": false,
+                    "preserveWhitespace": false,
+                    "booleanValues": [
+                      "false",
+                      "true"
+                    ]
+                  },
+                  {
+                    "fieldName": "rmse_test",
+                    "type": "float",
+                    "displayAs": "number",
+                    "visible": true,
+                    "order": 100002,
+                    "title": "RMSE test",
+                    "allowSearch": false,
+                    "alignContent": "right",
+                    "allowHTML": false,
+                    "highlightLinks": false,
+                    "useMonospaceFont": false,
+                    "preserveWhitespace": false,
+                    "booleanValues": [
+                      "false",
+                      "true"
+                    ]
+                  },
+                  {
+                    "fieldName": "mae_test",
+                    "type": "float",
+                    "displayAs": "number",
+                    "visible": true,
+                    "order": 100003,
+                    "title": "MAE test",
+                    "allowSearch": false,
+                    "alignContent": "right",
+                    "allowHTML": false,
+                    "highlightLinks": false,
+                    "useMonospaceFont": false,
+                    "preserveWhitespace": false,
+                    "booleanValues": [
+                      "false",
+                      "true"
+                    ]
+                  },
+                  {
+                    "fieldName": "wape_test",
+                    "type": "float",
+                    "displayAs": "number",
+                    "visible": true,
+                    "order": 100004,
+                    "title": "WAPE test",
+                    "allowSearch": false,
+                    "alignContent": "right",
+                    "allowHTML": false,
+                    "highlightLinks": false,
+                    "useMonospaceFont": false,
+                    "preserveWhitespace": false,
+                    "booleanValues": [
+                      "false",
+                      "true"
+                    ]
+                  },
+                  {
+                    "fieldName": "elegido",
+                    "type": "string",
+                    "displayAs": "string",
+                    "visible": true,
+                    "order": 100005,
+                    "title": "Elegido",
+                    "allowSearch": false,
+                    "alignContent": "left",
+                    "allowHTML": false,
+                    "highlightLinks": false,
+                    "useMonospaceFont": false,
+                    "preserveWhitespace": false,
+                    "booleanValues": [
+                      "false",
+                      "true"
+                    ]
+                  }
+                ]
+              },
+              "invisibleColumns": [],
+              "allowHTMLByDefault": false,
+              "itemsPerPage": 25,
+              "paginationSize": "default",
+              "condensed": true,
+              "withRowNumber": false,
+              "frame": {
+                "showTitle": true,
+                "title": "Modelos comparados"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 44,
+            "width": 6,
+            "height": 4
+          }
+        }
+      ]
+    },
+    {
+      "name": "stock",
+      "displayName": "Stock y costes",
+      "pageType": "PAGE_TYPE_CANVAS",
+      "layout": [
+        {
+          "widget": {
+            "name": "texto33",
+            "multilineTextboxSpec": {
+              "lines": [
+                "# Cuánto stock y a qué coste"
+              ]
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 0,
+            "width": 6,
+            "height": 1
+          }
+        },
+        {
+          "widget": {
+            "name": "texto34",
+            "multilineTextboxSpec": {
+              "lines": [
+                "Simulación de 28 días con costes supuestos: sobrar cuesta un 2 % del precio y faltar, un 30 %. El stock sobrante no pasa al día siguiente."
+              ]
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 1,
+            "width": 6,
+            "height": 1
+          }
+        },
+        {
+          "widget": {
+            "name": "bar35",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "stock_costes",
+                  "fields": [
+                    {
+                      "name": "politica",
+                      "expression": "`politica`"
+                    },
+                    {
+                      "name": "coste",
+                      "expression": "`coste`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "politica",
+                  "scale": {
+                    "type": "categorical"
+                  },
+                  "displayName": "politica",
+                  "axis": {
+                    "title": ""
+                  }
+                },
+                "y": {
+                  "fieldName": "coste",
+                  "scale": {
+                    "type": "quantitative"
+                  },
+                  "displayName": "Coste ($)",
+                  "axis": {
+                    "title": "Coste ($)"
+                  },
+                  "format": {
+                    "type": "number-plain",
+                    "decimalPlaces": {
+                      "type": "max",
+                      "places": 0
+                    }
+                  }
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Coste simulado por política ($)"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 2,
+            "width": 2,
+            "height": 6
+          }
+        },
+        {
+          "widget": {
+            "name": "bar36",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "stock_costes",
+                  "fields": [
+                    {
+                      "name": "politica",
+                      "expression": "`politica`"
+                    },
+                    {
+                      "name": "cobertura",
+                      "expression": "`cobertura`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "politica",
+                  "scale": {
+                    "type": "categorical"
+                  },
+                  "displayName": "politica",
+                  "axis": {
+                    "title": ""
+                  }
+                },
+                "y": {
+                  "fieldName": "cobertura",
+                  "scale": {
+                    "type": "quantitative"
+                  },
+                  "displayName": "% de unidades",
+                  "axis": {
+                    "title": "% de unidades"
+                  },
+                  "format": {
+                    "type": "number-percent",
+                    "decimalPlaces": {
+                      "type": "max",
+                      "places": 1
+                    }
+                  }
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Demanda cubierta"
+              }
+            }
+          },
+          "position": {
+            "x": 2,
+            "y": 2,
+            "width": 2,
+            "height": 6
+          }
+        },
+        {
+          "widget": {
+            "name": "bar37",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "stock_unidades",
+                  "fields": [
+                    {
+                      "name": "politica",
+                      "expression": "`politica`"
+                    },
+                    {
+                      "name": "unidades",
+                      "expression": "`unidades`"
+                    },
+                    {
+                      "name": "tipo",
+                      "expression": "`tipo`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "politica",
+                  "scale": {
+                    "type": "categorical"
+                  },
+                  "displayName": "politica",
+                  "axis": {
+                    "title": ""
+                  }
+                },
+                "y": {
+                  "fieldName": "unidades",
+                  "scale": {
+                    "type": "quantitative"
+                  },
+                  "displayName": "Unidades",
+                  "axis": {
+                    "title": "Unidades"
+                  }
+                },
+                "color": {
+                  "fieldName": "tipo",
+                  "displayName": " ",
+                  "scale": {
+                    "type": "categorical",
+                    "mappings": [
+                      {
+                        "value": "Sobran",
+                        "color": {
+                          "themeColorType": "visualizationColors",
+                          "position": 2
+                        }
+                      },
+                      {
+                        "value": "Faltan",
+                        "color": {
+                          "themeColorType": "visualizationColors",
+                          "position": 4
+                        }
+                      }
+                    ]
+                  }
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Unidades que sobran y que faltan"
+              },
+              "mark": {
+                "layout": "group"
+              }
+            }
+          },
+          "position": {
+            "x": 4,
+            "y": 2,
+            "width": 2,
+            "height": 6
+          }
+        },
+        {
+          "widget": {
+            "name": "line38",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "stock_dia",
+                  "fields": [
+                    {
+                      "name": "fecha",
+                      "expression": "`fecha`"
+                    },
+                    {
+                      "name": "unidades",
+                      "expression": "`unidades`"
+                    },
+                    {
+                      "name": "serie",
+                      "expression": "`serie`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "line",
+              "encodings": {
+                "x": {
+                  "fieldName": "fecha",
+                  "scale": {
+                    "type": "temporal"
+                  },
+                  "displayName": "fecha",
+                  "axis": {
+                    "title": ""
+                  }
+                },
+                "y": {
+                  "fieldName": "unidades",
+                  "scale": {
+                    "type": "quantitative"
+                  },
+                  "displayName": "Unidades",
+                  "axis": {
+                    "title": "Unidades"
+                  }
+                },
+                "color": {
+                  "fieldName": "serie",
+                  "displayName": " ",
+                  "scale": {
+                    "type": "categorical",
+                    "mappings": [
+                      {
+                        "value": "Stock recomendado",
+                        "color": {
+                          "themeColorType": "visualizationColors",
+                          "position": 3
+                        }
+                      },
+                      {
+                        "value": "Venta real",
+                        "color": {
+                          "themeColorType": "visualizationColors",
+                          "position": 9
+                        }
+                      }
+                    ]
+                  }
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Stock recomendado frente a venta real"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 8,
+            "width": 3,
+            "height": 6
+          }
+        },
+        {
+          "widget": {
+            "name": "bar39",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "stock_roturas",
+                  "fields": [
+                    {
+                      "name": "fecha",
+                      "expression": "`fecha`"
+                    },
+                    {
+                      "name": "roturas",
+                      "expression": "`roturas`"
+                    },
+                    {
+                      "name": "categoria_producto",
+                      "expression": "`categoria_producto`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "fecha",
+                  "scale": {
+                    "type": "temporal"
+                  },
+                  "displayName": "fecha",
+                  "axis": {
+                    "title": ""
+                  }
+                },
+                "y": {
+                  "fieldName": "roturas",
+                  "scale": {
+                    "type": "quantitative"
+                  },
+                  "displayName": "Productos",
+                  "axis": {
+                    "title": "Productos"
+                  }
+                },
+                "color": {
+                  "fieldName": "categoria_producto",
+                  "displayName": " ",
+                  "scale": {
+                    "type": "categorical",
+                    "mappings": [
+                      {
+                        "value": "FOODS",
+                        "color": {
+                          "themeColorType": "visualizationColors",
+                          "position": 1
+                        }
+                      },
+                      {
+                        "value": "HOUSEHOLD",
+                        "color": {
+                          "themeColorType": "visualizationColors",
+                          "position": 2
+                        }
+                      },
+                      {
+                        "value": "HOBBIES",
+                        "color": {
+                          "themeColorType": "visualizationColors",
+                          "position": 3
+                        }
+                      }
+                    ]
+                  }
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Roturas simuladas por día"
+              }
+            }
+          },
+          "position": {
+            "x": 3,
+            "y": 8,
+            "width": 3,
+            "height": 6
+          }
+        }
+      ]
+    }
+  ],
+  "uiSettings": {
+    "theme": {
+      "widgetHeaderAlignment": "ALIGNMENT_UNSPECIFIED"
+    },
+    "applyModeEnabled": false
+  }
+}

@@ -37,23 +37,27 @@ En Databricks: **New > Add data > Upload files to a volume**, elige `workspace /
 
 ## 4. Primera ejecución, a mano
 
-Ejecuta en orden `01_bronze`, `02_silver`, `03_gold_features`, `04_train` y `05_inventory`. Así ves qué hace cada paso y detectas errores con facilidad.
+Ejecuta en orden `01_bronze`, `02_silver`, `03_gold_features`, `04_train`, `05_inventory` y `06_dashboard`. Así ves qué hace cada paso y detectas errores con facilidad.
 
-## 5. Crear y lanzar el Job
+## 5. Crear y lanzar el Job y el dashboard
 
 1. Abre `databricks.yml` en la carpeta Git y pulsa el icono de despliegues.
 2. Elige el destino `dev` y pulsa **Deploy**.
 3. En **Bundle resources**, pulsa el botón de ejecutar junto a `m5_pipeline`.
 
-**Si el despliegue no está disponible:** en **Jobs & Pipelines** crea un Job con cinco tareas de tipo Notebook, una por cada notebook del 01 al 05, y haz que cada una dependa de la anterior.
+**Si el despliegue no está disponible:** en **Jobs & Pipelines** crea un Job con seis tareas de tipo Notebook, una por cada notebook del 01 al 06, y haz que cada una dependa de la anterior.
+
+El mismo despliegue crea el dashboard **M5 Ventas y previsión**. Ábrelo en **Dashboards** cuando el Job haya terminado, porque lee las tablas que genera `06_dashboard`.
+
+Si lo editas a mano en Databricks, exporta el JSON y sustituye `dashboards/m5_dashboard.lvdash.json` antes de volver a desplegar. Si no, el código y el dashboard dejarán de coincidir.
 
 ## 6. Pruebas para el portfolio
 
-- Captura del grafo del Job con las cinco tareas en verde.
+- Captura del grafo del Job con las seis tareas en verde.
 - Captura de la comparación de ejecuciones en MLflow.
 - Captura del modelo en Unity Catalog con el alias `champion`.
 - Rellena la tabla de resultados del README con tus cifras.
-- Opcional: crea un dashboard con las consultas de `sql/dashboard.sql`.
+- Captura de las tres páginas del dashboard.
 
 ## Problemas frecuentes
 
@@ -62,6 +66,7 @@ Ejecuta en orden `01_bronze`, `02_silver`, `03_gold_features`, `04_train` y `05_
 | `No encuentro la carpeta m5` | Abre el notebook desde la carpeta Git, no una copia suelta |
 | `PATH_NOT_FOUND` en `01_bronze` | Falta algún CSV en el volumen o tiene otro nombre |
 | El catálogo `workspace` no existe | Mira el nombre en **Catalog** y cámbialo en el parámetro `catalog` |
+| El despliegue no encuentra el warehouse | Mira su nombre en **SQL Warehouses** y cámbialo en `databricks.yml` |
 | El cómputo se detiene | Has agotado la cuota diaria. Sigue mañana o usa un `start_date` más reciente |
 
 ## Preguntas de entrevista que deberías saber responder

@@ -11,8 +11,16 @@ variables:
     default: CA_1
   start_date:
     default: "2015-01-01"
+  warehouse_id:
+    lookup:
+      warehouse: "Serverless Starter Warehouse"   # el que trae Free Edition
 
 resources:
+  dashboards:
+    m5_dashboard:
+      display_name: M5 Ventas y previsión
+      file_path: ./dashboards/m5_dashboard.lvdash.json
+      warehouse_id: ${var.warehouse_id}
   jobs:
     m5_pipeline:
       name: m5-inventory-forecast
@@ -55,6 +63,11 @@ resources:
             - task_key: train
           notebook_task:
             notebook_path: ./notebooks/05_inventory.py
+        - task_key: dashboard
+          depends_on:
+            - task_key: inventory
+          notebook_task:
+            notebook_path: ./notebooks/06_dashboard.py
 
 targets:
   dev:

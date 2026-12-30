@@ -12,16 +12,28 @@ flowchart LR
   D --> E[XGBoost + MLflow]
   E --> F[Unity Catalog<br/>alias champion]
   F --> G[Stock recomendado<br/>newsvendor]
+  G --> H[Dashboard AI/BI<br/>día, rendimiento y stock]
 ```
 
 ## Resultados
 
-> Pendiente: completar con la salida de `04_train` y `05_inventory`.
+Tienda `CA_1`, 3.049 productos, 28 días de test (25/04/2016 a 22/05/2016). Ejecución en Databricks Free Edition.
 
 | Modelo | RMSE test | MAE test | WAPE test |
 |---|---|---|---|
-| Baseline (ventas de hace 7 días) | – | – | – |
-| Modelo elegido | – | – | – |
+| Baseline (ventas de hace 7 días) | 2,7358 | 1,3630 | 86,8 % |
+| **XGBoost, error cuadrático (elegido)** | **2,0189** | **1,0836** | **69,0 %** |
+| XGBoost, Tweedie | 2,0179 | 1,0798 | 68,8 % |
+
+El modelo elegido reduce el RMSE un 26 % frente al baseline. El WAPE se mide por producto y día; sumando toda la tienda, el error absoluto medio diario es del 5,0 %.
+
+| Política de stock | Coste simulado ($) | Demanda cubierta |
+|---|---|---|
+| Ventas de hace 7 días | 64.310 | 56,0 % |
+| Previsión + 20 % | 43.679 | 72,2 % |
+| **Newsvendor** | **23.071** | **94,9 %** |
+
+El coste es una simulación con costes supuestos y cada día por separado: el stock sobrante no pasa al día siguiente.
 
 ## Decisiones de diseño
 
@@ -32,13 +44,21 @@ flowchart LR
 - **Promoción controlada.** Una versión nueva solo recibe el alias `champion` si iguala o mejora a la actual en los mismos datos.
 - **Stock con newsvendor.** Equilibra el coste de que sobre producto (2 % del precio) y el de que falte (30 %). Ambos porcentajes son supuestos.
 
+## Dashboard
+
+- **El día:** ventas frente a previsión en una fecha simulada, productos en rotura y previsión para el día siguiente.
+- **Rendimiento:** predicho frente a real, baseline, sesgo, calibración, distribución del error y detalle por producto.
+- **Stock y costes:** coste simulado, cobertura y roturas de cada política.
+
+M5 termina el 22/05/2016, así que «hoy» es una fecha que se elige en un filtro, no ventas en directo.
+
 ## Estructura
 
 ```
-databricks.yml       Job definido como código
+databricks.yml       Job y dashboard definidos como código
 m5/                  Lógica reutilizable y testeada
-notebooks/           00_setup y las 5 tareas del Job
-sql/dashboard.sql    Consultas para un dashboard
+notebooks/           00_setup y las 6 tareas del Job
+dashboards/          Dashboard AI/BI con 3 páginas
 tests/               Tests unitarios y ejecución completa con datos sintéticos
 docs/GUIA.md         Puesta en marcha paso a paso
 ```

@@ -6,7 +6,8 @@ import numpy as np
 import pandas as pd
 
 
-def make_sample(out, n_items=40, n_days=300, stores=("CA_1", "TX_1")):
+def make_sample(out, n_items=40, n_days=300, stores=("CA_1", "TX_1"), last_sales_day=None):
+    """Con last_sales_day, el calendario llega más lejos que las ventas, igual que en M5."""
     out = Path(out)
     out.mkdir(parents=True, exist_ok=True)
     rng = np.random.default_rng(0)
@@ -29,7 +30,7 @@ def make_sample(out, n_items=40, n_days=300, stores=("CA_1", "TX_1")):
             y = rng.poisson(base * season) * (np.arange(n_days) >= launch)
             sales.append({"id": f"{item}_{store}_evaluation", "item_id": item, "dept_id": "FOODS_1",
                           "cat_id": "FOODS", "store_id": store, "state_id": store[:2],
-                          **{f"d_{d + 1}": int(v) for d, v in enumerate(y)}})
+                          **{f"d_{d + 1}": int(v) for d, v in enumerate(y[:last_sales_day])}})
             for w in np.unique(weeks[launch:]):
                 prices.append((store, item, w, round(2 + i * 0.1, 2)))
     pd.DataFrame(sales).to_csv(out / "sales_train_evaluation.csv", index=False)
